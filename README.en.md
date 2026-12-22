@@ -4,7 +4,7 @@
 
 # Interop Tool App (`interop-tool-app`)
 
-An offline Avalonia desktop tool that finds and fixes **32-bit (x86) IL2CPP games** where MelonLoader fails while generating its assemblies. (A sister tool of `bcl tool app` and `harmony-tool-app`)
+An offline Avalonia desktop tool that finds and fixes **32-bit (x86) IL2CPP games** where MelonLoader fails while generating its assemblies. (A sister tool of `bcl tool app` and `harmony-tool-app`) The Rust port is [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs).
 
 If `MelonLoader\Latest.log` contains the error below, this is the problem the tool fixes.
 

@@ -1,7 +1,7 @@
 # interop-tool-app — 작업자 진입점 (AGENTS.md)
 
 > 최종 갱신: 2026-12-22 (v1.0.0). 32비트 IL2CPP 게임에서 MelonLoader의 어셈블리 생성이 `OverflowException`으로 멈추는 문제를 탐지·패치·롤백하는 오프라인 Avalonia 앱 (`bcl tool app` · `harmony-tool-app` 자매 도구).
-> Rust 이식판은 `H:\source\repos\interop-tool-app-rs`다. 패치 바이트·백업 이름·롤백 조건·상태 판정은 두 판이 같아야 하므로 한쪽을 고치면 다른 쪽도 고친다.
+> Rust 이식판은 [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs)(로컬 `H:\source\repos\interop-tool-app-rs`)다. 패치 바이트·백업 이름·롤백 조건·상태 판정은 두 판이 같아야 하므로 한쪽을 고치면 다른 쪽도 고친다.
 > **환경·상태:** .NET `net8.0` · Avalonia `12.2.2` · `CommunityToolkit.Mvvm 8.4.1` · `Mono.Cecil 0.11.6` · 테스트 17개 통과(경고 0개) · GUI 실기 확인(검사·일괄 패치·롤백·재패치).
 
 ## 원인과 패치 (Rationale)
@@ -50,3 +50,7 @@ dotnet run --project "InteropToolApp.csproj" -c Release
 
 - 실행 파일: `bin\Release\net8.0\InteropToolApp.exe`
 - 패치 대상 경로: `<게임>\MelonLoader\net*\Il2CppInterop.Common.dll`
+
+## Git 원격
+
+- 원격은 `origin`(GitHub 공개 레포, `main`의 기본 푸시 대상)과 `local`(`H:/local-repos/interop-tool-app.git` 백업)이다. 커밋한 뒤 둘 다 푸시한다: `git push` 와 `git push local main`.

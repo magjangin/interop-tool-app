@@ -4,7 +4,7 @@
 
 # Interop Tool App (`interop-tool-app`)
 
-一款离线 Avalonia 桌面工具，用于查找并修复 MelonLoader 在 **32 位（x86）IL2CPP 游戏**中生成程序集时中断的问题。（`bcl tool app`、`harmony-tool-app` 的姊妹工具）
+一款离线 Avalonia 桌面工具，用于查找并修复 MelonLoader 在 **32 位（x86）IL2CPP 游戏**中生成程序集时中断的问题。（`bcl tool app`、`harmony-tool-app` 的姊妹工具）Rust 版见 [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs)。
 
 如果 `MelonLoader\Latest.log` 中有以下错误，就是本工具要修复的问题。
 

@@ -4,7 +4,7 @@
 
 # Interop Tool App (`interop-tool-app`)
 
-**32ビット（x86）IL2CPP ゲーム**で、MelonLoader がアセンブリの生成中に止まる問題を見つけて直す、オフラインの Avalonia デスクトップツールです。（`bcl tool app`、`harmony-tool-app` の姉妹ツール）
+**32ビット（x86）IL2CPP ゲーム**で、MelonLoader がアセンブリの生成中に止まる問題を見つけて直す、オフラインの Avalonia デスクトップツールです。（`bcl tool app`、`harmony-tool-app` の姉妹ツール）Rust 版は [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs) です。
 
 `MelonLoader\Latest.log` に次のエラーがあれば、このツールで直せる問題です。
 

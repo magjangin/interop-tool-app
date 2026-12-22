@@ -2,7 +2,7 @@
 
 # Interop Tool App (`interop-tool-app`)
 
-**32비트(x86) IL2CPP 게임**에서 MelonLoader가 어셈블리를 만들다 멈추는 문제를 찾아 고치는 오프라인 Avalonia 데스크톱 도구입니다. (`bcl tool app`, `harmony-tool-app`의 자매 도구)
+**32비트(x86) IL2CPP 게임**에서 MelonLoader가 어셈블리를 만들다 멈추는 문제를 찾아 고치는 오프라인 Avalonia 데스크톱 도구입니다. (`bcl tool app`, `harmony-tool-app`의 자매 도구) Rust판은 [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs)입니다.
 
 `MelonLoader\Latest.log`에 이런 오류가 있으면 이 도구가 고치는 문제입니다.
 
