@@ -54,3 +54,10 @@ dotnet run --project "InteropToolApp.csproj" -c Release
 ## Git 원격
 
 - 원격은 `origin`(GitHub 공개 레포, `main`의 기본 푸시 대상)과 `local`(`H:/local-repos/interop-tool-app.git` 백업)이다. 커밋한 뒤 둘 다 푸시한다: `git push` 와 `git push local main`.
+
+## 화면 모양 (2026-12-23)
+
+- 게임 목록이 비었을 때 찾는 중인지, 보여 줄 것이 없는지, 무엇을 누르면 되는지 목록 자리에 적는다.
+- `Styles/Hwa.axaml`은 도구 31곳이 함께 쓰는 공통 모양이다(버튼·탭 크기, 카드, 순서 번호, 빈 목록 안내). **이 저장소에서만 고치지 말 것.** 이 도구에만 필요한 모양은 `App.axaml`이나 화면 파일에 둔다. 강조색과 바탕색은 `App.axaml`의 `FluentTheme.Palettes`에 있다.
+- 빈 목록에는 다음에 할 일을 적는다(`StackPanel Classes="empty"`). 목록 항목 수 바인딩은 `IsVisible="{Binding !#목록이름.ItemCount}"`.
+- 화면 확인은 Avalonia.Headless로 실제 앱을 창 없이 띄워 그림으로 뽑아서 했다(어두운 테마). 마우스로 직접 눌러 보는 실기는 하지 않았다.

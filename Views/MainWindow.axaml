@@ -12,7 +12,7 @@
         <!-- Header -->
         <Border Grid.Row="0" Background="#1E2430" CornerRadius="8" Padding="14,10">
             <StackPanel Spacing="2">
-                <TextBlock Text="Interop Tool App v1.0" FontSize="18" FontWeight="Bold" Foreground="#E6EDF3"/>
+                <TextBlock Text="Interop Tool App" FontSize="18" FontWeight="Bold" Foreground="#E6EDF3"/>
                 <TextBlock Text="32비트 IL2CPP 게임에서 MelonLoader가 OverflowException으로 멈추는 문제를 찾아 고칩니다."
                            FontSize="12" Foreground="#9BA7B4"/>
             </StackPanel>
@@ -36,7 +36,8 @@
 
         <!-- Games -->
         <Border Grid.Row="3" Background="#141820" BorderBrush="#2E3746" BorderThickness="1" CornerRadius="8" Padding="8">
-            <ListBox ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}" Background="Transparent">
+            <Panel>
+            <ListBox x:Name="GameList" ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}" Background="Transparent">
                 <ListBox.ItemTemplate>
                     <DataTemplate DataType="models:InteropGameReport">
                         <Grid ColumnDefinitions="*,60,220,230" ColumnSpacing="10">
@@ -48,6 +49,12 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+            <StackPanel Classes="empty" IsVisible="{Binding !#GameList.ItemCount}">
+                <TextBlock Classes="section" Text="게임을 찾는 중…" IsVisible="{Binding IsBusy}"/>
+                <TextBlock Classes="section" Text="보여 줄 게임이 없습니다" IsVisible="{Binding !IsBusy}"/>
+                <TextBlock Classes="hint" Text="'검사'를 다시 누르거나, 64비트 게임까지 보려면 '32비트 게임만 표시'를 끄세요." IsVisible="{Binding !IsBusy}"/>
+            </StackPanel>
+            </Panel>
         </Border>
 
         <!-- Selected game -->
