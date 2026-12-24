@@ -2,7 +2,7 @@
 
 > 최종 갱신: 2026-12-22 (v1.0.0). 32비트 IL2CPP 게임에서 MelonLoader의 어셈블리 생성이 `OverflowException`으로 멈추는 문제를 탐지·패치·롤백하는 오프라인 Avalonia 앱 (`bcl tool app` · `harmony-tool-app` 자매 도구).
 > Rust 이식판은 [`interop-tool-app-rs`](https://github.com/magjangin/interop-tool-app-rs)(로컬 `H:\source\repos\interop-tool-app-rs`)다. 패치 바이트·백업 이름·롤백 조건·상태 판정은 두 판이 같아야 하므로 한쪽을 고치면 다른 쪽도 고친다.
-> **환경·상태:** .NET `net8.0` · Avalonia `12.2.2` · `CommunityToolkit.Mvvm 8.4.1` · `Mono.Cecil 0.11.6` · 테스트 17개 통과(경고 0개) · GUI 실기 확인(검사·일괄 패치·롤백·재패치).
+> **환경·상태:** .NET `net8.0` · Avalonia `12.2.2` · `CommunityToolkit.Mvvm 8.4.2` · `Mono.Cecil 0.11.6` · 테스트 34개 통과(경고 0개) · GUI 실기 확인(검사·일괄 패치·롤백·재패치).
 
 ## 원인과 패치 (Rationale)
 
@@ -29,7 +29,7 @@
 ## 실측 (2026-12-22, `H:\steam`)
 
 - IL2CPP 194개 중 32비트 11개, 모두 MelonLoader 0.7.3(Il2CppInterop 1.5.1-ci.845). 11개 모두 패치했다.
-- **실기 확인 2개:** Cursed to Golf(AppID 1726120, build 15259747, Unity 2022.3.10f1)는 패치 전 실패 → 패치 후 생성 성공·타이틀 화면 진입. Braveland Wizard(AppID 333880, Unity 2020.3.30f1)는 패치 후 생성 성공·메인 메뉴 진입. 게임 버전은 고정하지 않았다.
+- **실기 확인 2개:** Cursed to Golf(AppID 1726120, build 15259747, Unity 2022.3.10f1)는 패치 전 실패 → 패치 후 생성 성공·타이틀 화면 진입. Braveland Wizard(AppID 333880, build 11372573, Unity 2020.3.30f1)는 패치 후 생성 성공·메인 메뉴 진입. 게임 버전은 고정하지 않았다.
 - 나머지 9개(Duncrush, Foretales, Gestalt, I will purify you, Kemono_Teatime, Paper Trail, Private Ward, Soul Demon Hunters, XALADIA)는 패치만 하고 실행하지 않았다.
 - 모드를 실제로 넣은 시험은 하지 않았다. 로그의 `Class::Init signatures have been exhausted, using a substitute!`는 Cursed to Golf에서 나온 경고로, 실행에는 지장이 없었다.
 - 첫 검사는 디스크 캐시가 비어 있으면 10초 남짓, 그다음부터는 1초 안쪽이다.

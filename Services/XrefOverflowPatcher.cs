@@ -80,11 +80,13 @@ public sealed class XrefOverflowPatcher
         var vulnerable = new List<int>();
         int patched = 0;
 
-        using var module = ModuleDefinition.ReadModule(new MemoryStream(image, writable: false));
+        using var moduleStream = new MemoryStream(image, writable: false);
+        using var module = ModuleDefinition.ReadModule(moduleStream);
         var type = module.GetType(TargetType);
         if (type is null) return (vulnerable, patched);
 
-        var headers = new PEHeaders(new MemoryStream(image, writable: false));
+        using var peStream = new MemoryStream(image, writable: false);
+        var headers = new PEHeaders(peStream);
         foreach (var method in type.Methods.Where(m => m.HasBody))
         {
             int code = CodeOffset(image, headers, method.RVA);
@@ -133,7 +135,7 @@ public sealed class XrefOverflowPatcher
         }
         finally
         {
-            File.Delete(temp);
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
         }
     }
 }
