@@ -7,10 +7,20 @@ namespace InteropToolApp.Views;
 
 public partial class MainWindow : Window
 {
+    private bool _isClosed;
+
     public MainWindow()
     {
         InitializeComponent();
-        Opened += (_, _) => Vm?.ScanCommand.Execute(null);
+        Opened += (_, _) =>
+        {
+            if (!_isClosed) Vm?.ScanCommand.Execute(null);
+        };
+        Closed += (_, _) =>
+        {
+            _isClosed = true;
+            Vm?.ScanCancelCommand.Execute(null);
+        };
     }
 
     private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
@@ -25,6 +35,8 @@ public partial class MainWindow : Window
                 AllowMultiple = false
             });
 
+            if (_isClosed) return;
+
             if (folders.Count > 0 && Vm is { } vm && folders[0].TryGetLocalPath() is { } path)
             {
                 vm.SearchPath = path;
@@ -33,7 +45,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            if (Vm is { } vm) vm.StatusMessage = $"폴더 선택 오류: {ex.Message}";
+            if (!_isClosed && Vm is { } vm) vm.StatusMessage = $"폴더 선택 오류: {ex.Message}";
         }
     }
 }

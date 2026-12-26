@@ -58,7 +58,10 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
-            var progress = new Progress<(int Done, int Total)>(p => (ScanTotal, ScanDone) = (p.Total, p.Done));
+            var progress = new Progress<(int Done, int Total)>(p =>
+            {
+                if (!ct.IsCancellationRequested) (ScanTotal, ScanDone) = (p.Total, p.Done);
+            });
             _reports = [.. await _scanner.ScanAsync(dirs, progress, ct)];
             RefreshList();
             StatusMessage = $"검사 완료 — 폴더 {dirs.Count}개";
@@ -87,11 +90,14 @@ public partial class MainWindowViewModel : ObservableObject
     private Task RollbackSelectedAsync() => ModifyAsync([SelectedGame!], _patcher.Rollback);
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void OpenFolder() => Start("explorer.exe", SelectedGame!.GameDir);
+    private void OpenFolder() => Start(SystemToolPath(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), SelectedGame!.GameDir);
 
     // .log는 연결된 프로그램이 없는 PC가 있어 메모장으로 연다.
     [RelayCommand(CanExecute = nameof(CanOpenLog))]
-    private void OpenLog() => Start("notepad.exe", GameScanner.LogPathOf(SelectedGame!.GameDir));
+    private void OpenLog() => Start(SystemToolPath(Environment.SystemDirectory, "notepad.exe"), GameScanner.LogPathOf(SelectedGame!.GameDir));
+
+    private static string SystemToolPath(string directory, string exeName) =>
+        OperatingSystem.IsWindows() && directory.Length > 0 ? Path.Combine(directory, exeName) : exeName;
 
     private async Task ModifyAsync(IReadOnlyList<InteropGameReport> targets, Func<string, PatchResult> action)
     {

@@ -96,11 +96,13 @@ public sealed class XrefOverflowPatcher
                 if (instruction.OpCode == OpCodes.Call
                     && instruction.Operand is MethodReference { FullName: CheckedConversion })
                 {
-                    if (image[at] != CallOpcode)
+                    if ((uint)at >= (uint)image.Length || image[at] != CallOpcode)
                         throw new BadImageFormatException($"0x{at:X} 위치가 call 명령이 아닙니다.");
                     vulnerable.Add(at);
                 }
                 else if (instruction.OpCode == OpCodes.Conv_I
+                         && at >= 0
+                         && image.Length - at >= CallLength
                          && image.AsSpan(at, CallLength).SequenceEqual(UncheckedConversion))
                 {
                     patched++;
@@ -118,7 +120,13 @@ public sealed class XrefOverflowPatcher
 
         var section = headers.SectionHeaders[index];
         int body = section.PointerToRawData + rva - section.VirtualAddress;
+        if ((uint)body >= (uint)image.Length)
+            throw new BadImageFormatException($"RVA 0x{rva:X} 본문 오프셋(0x{body:X})이 파일 범위를 벗어났습니다.");
+
         bool tinyHeader = (image[body] & 0x3) == 0x2;
+        if (!tinyHeader && body + 1 >= image.Length)
+            throw new BadImageFormatException($"RVA 0x{rva:X} 메서드 헤더가 잘렸습니다.");
+
         return body + (tinyHeader ? 1 : (image[body + 1] >> 4) * 4);
     }
 

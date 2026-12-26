@@ -75,8 +75,8 @@ public sealed partial class GameScanner(XrefOverflowPatcher patcher)
                 .SelectMany(Directory.GetDirectories)
                 .ToList();
 
-        string root = Path.GetFullPath(input.Trim().Trim('"'));
-        if (!Directory.Exists(root)) return [];
+        string? root = TryNormalizePath(input.Trim().Trim('"'));
+        if (root is null || !Directory.Exists(root)) return [];
         if (File.Exists(Path.Combine(root, "GameAssembly.dll"))) return [root];
 
         foreach (string relative in new[] { @"steamapps\common", "common" })
@@ -145,11 +145,64 @@ public sealed partial class GameScanner(XrefOverflowPatcher patcher)
         string vdf = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
         var libraries = File.Exists(vdf) ? ParseLibraryFolders(File.ReadAllText(vdf)) : [];
         return libraries.Append(steam)
-            .Select(p => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p)))
+            .Select(TryNormalizePath)
+            .OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
-    [GeneratedRegex("\"path\"\\s+\"(?<path>[^\"]+)\"")]
+    internal static string? TryNormalizePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+
+        string full;
+        try
+        {
+            full = Path.GetFullPath(path.Trim());
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+
+        if (OperatingSystem.IsWindows() && (full.StartsWith(@"\\.\", StringComparison.Ordinal) || ContainsReservedDeviceName(full)))
+            return null;
+
+        return Path.TrimEndingDirectorySeparator(full);
+    }
+
+    private static bool ContainsReservedDeviceName(string fullPath)
+    {
+        string? root = Path.GetPathRoot(fullPath);
+        string rest = root is { Length: > 0 } ? fullPath[root.Length..] : fullPath;
+        foreach (string segment in rest.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries))
+        {
+            string trimmed = segment.TrimEnd(' ', '.');
+            int cut = trimmed.IndexOfAny(['.', ':']);
+            string stem = cut >= 0 ? trimmed[..cut] : trimmed;
+            if (IsReservedDeviceName(stem)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsReservedDeviceName(string name)
+    {
+        if (name.Length is < 3 or > 7) return false;
+        if (name.Equals("CON", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("PRN", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("AUX", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("NUL", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("CONIN$", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("CONOUT$", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return name.Length == 4
+               && name[3] is >= '1' and <= '9'
+               && (name.StartsWith("COM", StringComparison.OrdinalIgnoreCase)
+                   || name.StartsWith("LPT", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [GeneratedRegex("\"path\"\\s+\"(?<path>[^\"]+)\"", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LibraryPathRegex();
 }

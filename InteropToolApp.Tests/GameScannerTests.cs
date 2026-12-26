@@ -118,7 +118,26 @@ public sealed class GameScannerTests : IDisposable
         Assert.Equal([game], GameScanner.ResolveGameDirs(Path.Combine(steam, "steamapps")));
         Assert.Equal([game], GameScanner.ResolveGameDirs(Path.Combine(steam, "steamapps", "common")));
         Assert.Equal([game], GameScanner.ResolveGameDirs($"\"{game}\""));
+        Assert.Equal([game], GameScanner.ResolveGameDirs($"{game}{Path.DirectorySeparatorChar}"));
         Assert.Empty(GameScanner.ResolveGameDirs(Path.Combine(_dir.Root, "없는 폴더")));
+    }
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("\"   \"")]
+    [InlineData("CON")]
+    [InlineData("PRN")]
+    [InlineData("AUX")]
+    [InlineData("NUL")]
+    [InlineData("CONIN$")]
+    [InlineData("CONOUT$")]
+    [InlineData("COM1")]
+    [InlineData("LPT9")]
+    [InlineData(@"C:\Games\NUL.txt")]
+    [InlineData(@"C:\Games\COM1.")]
+    public void ResolveGameDirs_IgnoresEmptyQuotesAndReservedDeviceNames(string input)
+    {
+        Assert.Empty(GameScanner.ResolveGameDirs(input));
     }
 
     [Fact]
