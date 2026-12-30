@@ -104,7 +104,16 @@ public partial class MainWindowViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var outcomes = await Task.Run(() => targets.Select(t => Modify(t, action)).ToList());
+            // 게임마다 DLL을 백업하고 다시 쓰므로 여러 개면 시간이 걸린다. 어디까지 했는지 보여 준다.
+            var progress = new Progress<(int Index, string Name)>(p =>
+            {
+                if (IsBusy) StatusMessage = $"처리 중 {p.Index}/{targets.Count}: {p.Name}";
+            });
+            var outcomes = await Task.Run(() => targets.Select((t, i) =>
+            {
+                ((IProgress<(int, string)>)progress).Report((i + 1, t.GameName));
+                return Modify(t, action);
+            }).ToList());
             foreach (var (before, after, _) in outcomes)
             {
                 int index = _reports.IndexOf(before);

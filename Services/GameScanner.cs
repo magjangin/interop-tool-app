@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection.PortableExecutable;
+using System.Runtime.ExceptionServices;
 using System.Text.RegularExpressions;
 using InteropToolApp.Models;
 using Microsoft.Win32;
@@ -45,13 +46,33 @@ public sealed partial class GameScanner(XrefOverflowPatcher patcher)
         IProgress<(int Done, int Total)>? progress = null,
         CancellationToken ct = default) => Task.Run<IReadOnlyList<InteropGameReport>>(() =>
     {
-        var reports = new List<InteropGameReport>();
-        for (int i = 0; i < gameDirs.Count; i++)
+        var reports = new InteropGameReport?[gameDirs.Count];
+        int done = 0;
+        var gate = new object();
+
+        // 대부분 디스크를 기다리는 작업이라 함께 읽되, 하드디스크가 버티도록 6개까지만 돌린다.
+        var parallel = new ParallelOptions
         {
-            ct.ThrowIfCancellationRequested();
+            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 6),
+            CancellationToken = ct
+        };
+        try
+        {
+            Parallel.For(0, gameDirs.Count, parallel, ScanOne);
+        }
+        catch (AggregateException ex)
+        {
+            // 부르는 쪽은 원래 예외 종류로 안내 문구를 고른다.
+            ExceptionDispatchInfo.Capture(ex.InnerExceptions[0]).Throw();
+        }
+
+        return reports.OfType<InteropGameReport>().OrderBy(r => r.Status).ThenBy(r => r.GameName, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+        void ScanOne(int i)
+        {
             try
             {
-                if (ScanGame(gameDirs[i]) is { } report) reports.Add(report);
+                reports[i] = ScanGame(gameDirs[i]);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or BadImageFormatException)
             {
@@ -59,10 +80,13 @@ public sealed partial class GameScanner(XrefOverflowPatcher patcher)
                 Trace.WriteLine($"{gameDirs[i]}: {ex.Message}");
             }
 
-            if (i % 20 == 0 || i == gameDirs.Count - 1) progress?.Report((i + 1, gameDirs.Count));
+            // 세는 것과 알리는 것을 묶어야 진행률이 뒤로 가지 않는다.
+            lock (gate)
+            {
+                done++;
+                if (done % 20 == 0 || done == gameDirs.Count) progress?.Report((done, gameDirs.Count));
+            }
         }
-
-        return reports.OrderBy(r => r.Status).ThenBy(r => r.GameName, StringComparer.CurrentCultureIgnoreCase).ToList();
     }, ct);
 
     /// <summary>비어 있으면 모든 Steam 라이브러리. 게임 폴더, common, steamapps, Steam 폴더를 모두 받는다.</summary>
