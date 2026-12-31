@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using InteropToolApp.Models;
@@ -31,7 +32,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel() => _scanner = new GameScanner(_patcher);
 
-    public ObservableCollection<InteropGameReport> Games { get; } = [];
+    [ObservableProperty] private ObservableCollection<InteropGameReport> _games = [];
     public bool HasSelection => SelectedGame is not null;
 
     private bool CanScan => !IsBusy;
@@ -58,11 +59,19 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
-            var progress = new Progress<(int Done, int Total)>(p =>
+            bool running = true;
+            var progress = new LatestProgress<(int Done, int Total)>(p =>
             {
-                if (!ct.IsCancellationRequested) (ScanTotal, ScanDone) = (p.Total, p.Done);
+                if (running && !ct.IsCancellationRequested) (ScanTotal, ScanDone) = (p.Total, p.Done);
             });
-            _reports = [.. await _scanner.ScanAsync(dirs, progress, ct)];
+            try
+            {
+                _reports = [.. await _scanner.ScanAsync(dirs, progress, ct)];
+            }
+            finally
+            {
+                running = false;
+            }
             RefreshList();
             StatusMessage = $"검사 완료 — 폴더 {dirs.Count}개";
         }
@@ -105,15 +114,26 @@ public partial class MainWindowViewModel : ObservableObject
         try
         {
             // 게임마다 DLL을 백업하고 다시 쓰므로 여러 개면 시간이 걸린다. 어디까지 했는지 보여 준다.
-            var progress = new Progress<(int Index, string Name)>(p =>
+            bool running = true;
+            var progress = new LatestProgress<(int Index, string Name)>(p =>
             {
-                if (IsBusy) StatusMessage = $"처리 중 {p.Index}/{targets.Count}: {p.Name}";
+                if (running && IsBusy) StatusMessage = $"처리 중 {p.Index}/{targets.Count}: {p.Name}";
             });
-            var outcomes = await Task.Run(() => targets.Select((t, i) =>
+            var outcomes = await Task.Run(() =>
             {
-                ((IProgress<(int, string)>)progress).Report((i + 1, t.GameName));
-                return Modify(t, action);
-            }).ToList());
+                try
+                {
+                    return targets.Select((t, i) =>
+                    {
+                        progress.Report((i + 1, t.GameName));
+                        return Modify(t, action);
+                    }).ToList();
+                }
+                finally
+                {
+                    running = false;
+                }
+            });
             foreach (var (before, after, _) in outcomes)
             {
                 int index = _reports.IndexOf(before);
@@ -152,14 +172,41 @@ public partial class MainWindowViewModel : ObservableObject
     private void RefreshList()
     {
         string? selectedDir = SelectedGame?.GameDir;
-        Games.Clear();
-        foreach (var report in _reports.Where(r => r.Is32Bit || !Only32Bit))
-            Games.Add(report);
+        Games = new ObservableCollection<InteropGameReport>(_reports.Where(r => r.Is32Bit || !Only32Bit));
         SelectedGame = Games.FirstOrDefault(g => g.GameDir == selectedDir) ?? Games.FirstOrDefault();
 
         int x86 = _reports.Count(r => r.Is32Bit);
         Summary = $"IL2CPP {_reports.Count}개 중 32비트 {x86}개 · 패치 필요 {_reports.Count(r => r.CanPatch)}개";
         PatchAllCommand.NotifyCanExecuteChanged();
+    }
+
+    private sealed class LatestProgress<T>(Action<T> show, int intervalMs = 50) : IProgress<T>
+    {
+        private readonly object _gate = new();
+        private T? _latest;
+        private bool _scheduled;
+
+        public void Report(T value)
+        {
+            lock (_gate)
+            {
+                _latest = value;
+                if (_scheduled) return;
+                _scheduled = true;
+            }
+            _ = Task.Delay(intervalMs).ContinueWith(_ => Dispatcher.UIThread.Post(Flush), TaskScheduler.Default);
+        }
+
+        private void Flush()
+        {
+            T latest;
+            lock (_gate)
+            {
+                latest = _latest!;
+                _scheduled = false;
+            }
+            show(latest);
+        }
     }
 
     private void Start(string program, string argument)

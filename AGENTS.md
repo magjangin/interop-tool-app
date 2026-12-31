@@ -67,3 +67,4 @@ dotnet run --project "InteropToolApp.csproj" -c Release
 - `GameScanner.ScanAsync`는 게임을 최대 6개씩 함께 검사한다. `interop-tool-app-rs`는 원래 병렬이다. 패치·롤백·상태 판정은 바꾸지 않았다.
 - 일괄 패치 중에는 「처리 중 i/n」을 보여 준다. DLL을 바꾸는 일이라 한 개씩 차례로 한다.
 - 확인한 것은 빌드와 단위 테스트까지다. 실제 창에서 눌러 보지는 않았다.
+- **2026-12-31:** `Games` 목록 갱신을 단건 `.Add()` 대신 일괄 할당(`new ObservableCollection<InteropGameReport>`)으로 바꿨고, `ScanAsync`/`ModifyAsync` 진행률 보고를 50ms 마지막 값만 반영하는 `LatestProgress<T>`로 스로틀링했다(Release 빌드 경고 0, 테스트 29/29 통과).
